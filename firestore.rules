@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isTeam() {
-      return request.auth != null && request.auth.token.email == 'brandteam@example.com';
+      return request.auth != null && request.auth.token.email == 'chaeeun@thehyundai.com';
     }
     function known(col) {
       return col in ['members', 'events', 'minutes', 'expenses', 'deadlines', 'links', 'config'];
