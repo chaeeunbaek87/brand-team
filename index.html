@@ -310,7 +310,6 @@ const DEF_FOLDERS=[
  {k:'store',n:'점포',d:'신규 점포 · 점포 특화 마케팅'},
  {k:'ip',n:'IP·콘텐츠',d:'명절 가이드북 · 흰디 · 더현대Hi 인스타'},
  {k:'ops',n:'팀 운영',d:'주간회의 · 보고 · 워크숍'}];
-const PARTS=['기획','디자인','공동'];
 const DLK=[['상표권','red'],['점포 오픈','blue'],['테마','orange'],['가이드북','green'],['기타','gray']].map(([k,c])=>({k,c}));
 const LK=['가이드','템플릿','레퍼런스','기타'];
 const TABS=['today','schedule','notes','budget','more'];
@@ -382,7 +381,7 @@ const ini=n=>{n=String(n||'?').trim();return n.length>=3?n.slice(-2):n};
 const av=(id,c='')=>`<span class="av ${c}">${esc(ini(nm(id)))}</span>`;
 const bd=(t,c)=>`<span class="bd" style="--c:${C(c)}">${esc(t)}</span>`;
 const sq=(i,c)=>`<span class="sq" style="--c:${C(c)}">${ic(i)}</span>`;
-const team=()=>[...S.members].sort((a,b)=>PARTS.indexOf(a.part)-PARTS.indexOf(b.part)||(a.order??0)-(b.order??0)||String(a.name).localeCompare(String(b.name),'ko'));
+const team=()=>[...S.members].sort((a,b)=>(a.order??0)-(b.order??0)||String(a.name).localeCompare(String(b.name),'ko'));
 const budgetFor=m=>{const v=(S.cfg.byMonth||{})[m];return v!=null?+v:+(S.cfg.budget??3000000)};
 const expFor=m=>m===CUR?S.expCur:S.expSel;
 const canW=()=>!S.ro;
@@ -548,7 +547,7 @@ function vMore(){
  if(S.more==='trash')return vTrash();
  const me=mem(S.meId),up=S.deadlines.filter(d=>d.date>=TODAY).length;
  let h=head('더보기');
- h+=`<section class="grp" style="margin-top:10px"><button class="prof" data-act="pickMe">${me?`<span class="av lg">${esc(ini(me.name))}</span>`:`<span class="av lg">${ic('person')}</span>`}<div class="rt"><b class="t3" style="font-weight:600">${esc(me?me.name:'나를 선택해 주세요')}</b><small>${me?`${esc(me.part||'')} · 기록할 때 자동 입력`:'기록할 때 이름이 자동으로 들어가요'}</small></div>${ic('chevR','chev')}</button></section>`;
+ h+=`<section class="grp" style="margin-top:10px"><button class="prof" data-act="pickMe">${me?`<span class="av lg">${esc(ini(me.name))}</span>`:`<span class="av lg">${ic('person')}</span>`}<div class="rt"><b class="t3" style="font-weight:600">${esc(me?me.name:'나를 선택해 주세요')}</b><small>${me?'기록할 때 자동 입력':'기록할 때 이름이 자동으로 들어가요'}</small></div>${ic('chevR','chev')}</button></section>`;
  h+=grp('팀',`<div class="list ic"><button class="row" data-act="openMore" data-p="deadlines">${sq('flag','red')}<div class="rt"><b>기한 대장</b></div><span class="rv">${up?`${up}건`:''}</span>${ic('chevR','chev')}</button><button class="row" data-act="openMore" data-p="links">${sq('link','blue')}<div class="rt"><b>자료실</b></div><span class="rv">${S.links.length||''}</span>${ic('chevR','chev')}</button><button class="row" data-act="openMore" data-p="members">${sq('people','gray')}<div class="rt"><b>팀원</b></div><span class="rv">${S.members.length}명</span>${ic('chevR','chev')}</button></div>`);
  h+=grp('설정',`<div class="list ic"><button class="row" data-act="budgetSheet">${sq('bank','green')}<div class="rt"><b>법카 월 예산</b></div><span class="rv num">${esc(won(budgetFor(CUR)))}</span>${ic('chevR','chev')}</button><button class="row" data-act="openMore" data-p="trash">${sq('trash','gray')}<div class="rt"><b>최근 삭제된 항목</b></div>${ic('chevR','chev')}</button><button class="row" data-act="pwSheet">${sq('lock','indigo')}<div class="rt"><b>팀 비밀번호 변경</b></div>${ic('chevR','chev')}</button><button class="row desk-row" data-act="backup">${sq('down','teal')}<div class="rt"><b>전체 백업 내려받기</b></div>${ic('chevR','chev')}</button></div>`);
  return h;
@@ -580,7 +579,7 @@ function vTrash(){
 function vMembers(){
  let h=head('팀원',`${S.members.length}명`,{back:'moreBack',right:addBtn('addMembers','팀원 추가')});
  if(!S.members.length)return h+`<section class="grp">${emptyB('people','팀원이 없어요','이름을 한 번에 붙여넣어 등록할 수 있어요.',canW()?`<button class="tbtn" data-act="addMembers">${ic('plus')}팀원 추가</button>`:'')}</section>`;
- PARTS.forEach(p=>{const l=team().filter(m=>(m.part||'공동')===p);if(l.length)h+=grp(`${esc(p==='공동'?'기타':p)} <span class="l2" style="font-weight:400">${l.length}</span>`,`<div class="list ic">${l.map(m=>`<button class="row" data-act="editMember" data-id="${esc(m.id)}">${av(m.id)}<div class="rt"><b>${esc(m.name)}</b></div>${m.id===S.meId?`<span class="rv">나</span>`:''}${ic('chevR','chev')}</button>`).join('')}</div>`)});
+ const l=team();if(l.length)h+=`<section class="grp"><div class="list ic">${l.map(m=>`<button class="row" data-act="editMember" data-id="${esc(m.id)}">${av(m.id)}<div class="rt"><b>${esc(m.name)}</b></div>${m.id===S.meId?`<span class="rv">나</span>`:''}${ic('chevR','chev')}</button>`).join('')}</div></section>`;
  return h;
 }
 
@@ -687,20 +686,20 @@ function linkSheet(l){
   const ok=await save('links',l.id||uid(),{...l,id:undefined,title,url,kind:picked(ov,'kind')[0]||'기타',note:$('#f-n',ov).value.trim(),at:Date.now()});if(ok)toast('자료실에 넣었어요');return ok}});
 }
 function addMembers(){
- sheet({title:'팀원 추가',focus:'#f-names',body:`<div class="fh">이름</div><div class="list"><textarea class="ta" id="f-names" placeholder="김민지, 이도윤, 박서연&#10;줄바꿈이나 쉼표로 나눠 여러 명을 한 번에"></textarea></div><div class="err" id="e-n"></div><div class="fh">파트</div>${segH('part',PARTS,'기획')}<p class="gf">파트는 나중에 한 명씩 바꿀 수 있어요.</p>`,
+ sheet({title:'팀원 추가',focus:'#f-names',body:`<div class="fh">이름</div><div class="list"><textarea class="ta" id="f-names" placeholder="김민지, 이도윤, 박서연&#10;줄바꿈이나 쉼표로 나눠 여러 명을 한 번에"></textarea></div><div class="err" id="e-n"></div>`,
  save:async ov=>{const names=[...new Set($('#f-names',ov).value.split(/[\n,，]+/).map(s=>s.trim()).filter(Boolean))].slice(0,40);if(!names.length)return errAt(ov,'e-n','이름을 한 명 이상 넣어 주세요');
-  const part=picked(ov,'part')[0]||'기획',base=S.members.length;let ok=true;
-  for(let i=0;i<names.length&&ok;i++)ok=await save('members',uid(),{name:names[i].slice(0,12),part,order:base+i,at:Date.now()});
+  const base=S.members.length;let ok=true;
+  for(let i=0;i<names.length&&ok;i++)ok=await save('members',uid(),{name:names[i].slice(0,12),order:base+i,at:Date.now()});
   if(ok){toast(`${names.length}명을 추가했어요`);if(!S.meId)setTimeout(pickMe,400)}return ok}});
 }
 function memberSheet(m){
- sheet({title:'팀원 편집',body:`<div class="list"><div class="row"><span class="lb">이름</span><input class="fi" id="f-nm" maxlength="12" value="${esc(m.name)}"></div></div><div class="err" id="e-n"></div><div class="fh">파트</div>${segH('part',PARTS,m.part||'기획')}`,
+ sheet({title:'팀원 편집',body:`<div class="list"><div class="row"><span class="lb">이름</span><input class="fi" id="f-nm" maxlength="12" value="${esc(m.name)}"></div></div><div class="err" id="e-n"></div>`,
  del:()=>remove('members',m.id),
- save:async ov=>{const name=$('#f-nm',ov).value.trim();if(!name)return errAt(ov,'e-n','이름을 입력해 주세요');const ok=await save('members',m.id,{...m,id:undefined,name,part:picked(ov,'part')[0]||'기획'});if(ok)toast('저장했어요');return ok}});
+ save:async ov=>{const name=$('#f-nm',ov).value.trim();if(!name)return errAt(ov,'e-n','이름을 입력해 주세요');const ok=await save('members',m.id,{...m,id:undefined,name});if(ok)toast('저장했어요');return ok}});
 }
 function pickMe(){
  if(!S.members.length){toast('먼저 팀원을 등록해 주세요',1);return}
- sheet({title:'나는 누구인가요?',body:`<div class="list ic" style="margin-top:8px">${team().map(m=>`<button class="row" data-act="setMe" data-id="${esc(m.id)}">${av(m.id)}<div class="rt"><b>${esc(m.name)}</b><small>${esc(m.part||'')}</small></div>${m.id===S.meId?`<span style="color:var(--blue)">${ic('check')}</span>`:''}</button>`).join('')}</div><p class="gf">이 기기에서 새로 기록할 때 내 이름이 자동으로 들어가요. 목록에 없으면 더보기 › 팀원에서 추가해 주세요.</p>`});
+ sheet({title:'나는 누구인가요?',body:`<div class="list ic" style="margin-top:8px">${team().map(m=>`<button class="row" data-act="setMe" data-id="${esc(m.id)}">${av(m.id)}<div class="rt"><b>${esc(m.name)}</b></div>${m.id===S.meId?`<span style="color:var(--blue)">${ic('check')}</span>`:''}</button>`).join('')}</div><p class="gf">이 기기에서 새로 기록할 때 내 이름이 자동으로 들어가요. 목록에 없으면 더보기 › 팀원에서 추가해 주세요.</p>`});
 }
 function setMe(id){S.meId=id;close();render();toast(`${nm(id)} 님으로 설정했어요`);try{localStorage.setItem('bst-me',id)}catch(e){}}
 function budgetSheet(){
