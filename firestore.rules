@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isTeam() {
+      return request.auth != null && request.auth.token.email == 'brandteam@example.com';
+    }
+    function known(col) {
+      return col in ['members', 'events', 'minutes', 'expenses', 'deadlines', 'links', 'config'];
+    }
+    function nowMs() { return request.time.toMillis(); }
+    function recentOrNone(v) {
+      return v == 0 || (v is number && v > nowMs() - 86400000 && v < nowMs() + 86400000);
+    }
+    match /{col}/{id} {
+      allow read: if isTeam() && known(col);
+      allow create: if isTeam() && known(col)
+        && recentOrNone(request.resource.data.get('deletedAt', 0));
+      allow update: if isTeam() && known(col)
+        && (request.resource.data.get('deletedAt', 0) == resource.data.get('deletedAt', 0)
+            || recentOrNone(request.resource.data.get('deletedAt', 0)));
+      // 완전 삭제는 '최근 삭제된 항목'에 30일 넘게 있던 것만 가능
+      allow delete: if isTeam() && known(col)
+        && resource.data.get('deletedAt', 0) is number
+        && resource.data.get('deletedAt', 0) > 0
+        && resource.data.get('deletedAt', 0) < nowMs() - 2592000000;
+    }
+  }
+}

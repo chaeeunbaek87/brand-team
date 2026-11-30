@@ -1,0 +1,11 @@
+/* 화면 파일을 기기에 저장해 두고, 인터넷이 끊겨도 앱이 열리게 합니다. 항상 최신 파일을 먼저 받아옵니다. */
+const CACHE = 'bst-v1';
+const SHELL = ['./', './index.html', './fb.js', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return r; })
+    .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
+});
