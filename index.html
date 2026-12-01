@@ -334,7 +334,7 @@ const S={tab:'today',mode:'loading',ro:false,uid:null,meId:null,members:[],event
 /* ---------- store: Firebase Firestore (realtime) or in-memory preview ---------- */
 const FBX=window.FB||null,CFG=window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey?window.FIREBASE_CONFIG:null,TEAM_EMAIL=window.TEAM_EMAIL||'brandteam@example.com';
 const COLS=['members','events','minutes','expenses','deadlines','links','config'];
-const LOC={},LSUB={},HELD={};let hold=0,loadT=null,fdb=null,fauth=null,live=false,subs={},evSince=null;
+const LOC={},LSUB={},HELD={},LOADED={};let hold=0,loadT=null,fdb=null,fauth=null,live=false,subs={},evSince=null;
 const lmap=c=>LOC[c]||(LOC[c]=new Map());
 const rowsOf=(c,f)=>[...lmap(c)].map(([id,d])=>({id,...d})).filter(d=>!d.deletedAt&&f(d));
 const lfire=c=>(LSUB[c]||[]).forEach(s=>s.cb(rowsOf(c,s.f)));
@@ -358,7 +358,7 @@ function feed(key,col,q){
   snap.docChanges().forEach(ch=>{const id=ch.doc.id;
    if(ch.type==='removed'){ids.delete(id);if(!Object.keys(HELD).some(k=>k!==key&&k.startsWith(col+':')&&HELD[k].has(id)))m.delete(id)}
    else{ids.add(id);const d=ch.doc.data();if(expired(d))purge(col,id);else m.set(id,d)}});
-  ready();lfire(col);rr();
+  LOADED[key]=1;ready();lfire(col);rr();tryImport();
  },e=>{if(/permission-denied|unauthenticated/.test((e&&e.code)||''))lockOut();else{clearTimeout(loadT);if(S.mode!=='live'){S.mode='off';render()}}});
 }
 const coll=n=>FBX.collection(fdb,n);
@@ -376,7 +376,7 @@ function subscribeAll(){
  if(S.tab==='notes')needAllMinutes();
  if(S.card.month!==CUR)subSel();
 }
-function unsubAll(){Object.values(subs).forEach(u=>{try{u()}catch(e){}});subs={};Object.keys(HELD).forEach(k=>delete HELD[k]);COLS.forEach(c=>lmap(c).clear());COLS.forEach(lfire);evSince=null;live=false}
+function unsubAll(){Object.keys(LOADED).forEach(k=>delete LOADED[k]);Object.values(subs).forEach(u=>{try{u()}catch(e){}});subs={};Object.keys(HELD).forEach(k=>delete HELD[k]);COLS.forEach(c=>lmap(c).clear());COLS.forEach(lfire);evSince=null;live=false}
 async function loadTrash(){if(!fdb)return;for(const c of COLS){if(c==='config')continue;try{const s=await FBX.getDocs(FBX.query(coll(c),FBX.where('deletedAt','>',0)));s.forEach(d=>{const x=d.data();if(expired(x))purge(c,d.id);else lmap(c).set(d.id,x)})}catch(e){}}render()}
 function lockOut(){unsubAll();S.mode='lock';close();render();if(fauth&&fauth.currentUser)FBX.signOut(fauth).catch(()=>{})}
 const setHash=t=>{try{history.replaceState(null,'','#'+t)}catch(e){}};
@@ -790,6 +790,19 @@ function importData(){
    save:async()=>{const r=await applyImport(d);toast(r);return true}});
  };inp.click();
 }
+let IMPORTING=false;
+async function decodeImport(b64){
+ const bin=atob(b64.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-b64.length%4)%4)),u=Uint8Array.from(bin,c=>c.charCodeAt(0));
+ const txt=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();return JSON.parse(txt);
+}
+async function tryImport(){
+ let p=null;try{p=sessionStorage.getItem('bst-imp')}catch(e){}
+ if(!p||IMPORTING||!LOADED['members:all']||!LOADED['config:all'])return;
+ IMPORTING=true;try{sessionStorage.removeItem('bst-imp')}catch(e){}
+ try{const d=await decodeImport(p);if(!d||d.kind!=='bst-import')throw 0;toast('데이터를 넣고 있어요');const r=await applyImport(d);toast(r)}
+ catch(e){console.error(e);toast('가져오지 못했어요. 링크를 다시 열어 주세요',1)}
+ finally{IMPORTING=false}
+}
 async function applyImport(d){
  const byName=new Map(S.members.map(m=>[m.name,m])),shifts=d.shifts||{};let i=0;
  const order=(d.members||[]).map(String);
@@ -848,7 +861,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{if(e.target.id==='f-all')updWhen(e.target.closest('.sheet'))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('.menu'))closeMenu();else close()}});
 addEventListener('scroll',onScroll,{passive:true});
-addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.includes(t)&&t!==S.tab){S.tab=t;render()}});
+addEventListener('hashchange',()=>{if(parseHash()){if(MK&&fauth&&!(fauth.currentUser)){const k=MK;MK=null;FBX.signInWithEmailAndPassword(fauth,TEAM_EMAIL,k).catch(()=>{})}tryImport();return}const t=location.hash.slice(1);if(TABS.includes(t)&&t!==S.tab){S.tab=t;render()}});
 
 /* ---------- boot ---------- */
 let unSel=null;
@@ -874,9 +887,10 @@ function startFirebase(){
  });
 }
 let MK=null;
+function parseHash(){const m=location.hash.match(/(?:^#|&)k=([^&]+)/),im=location.hash.match(/(?:^#|&)import=([A-Za-z0-9_-]+)/);if(m){try{MK=decodeURIComponent(m[1])}catch(e){}}if(im){try{sessionStorage.setItem('bst-imp',im[1])}catch(e){}}if(m||im){try{history.replaceState(null,'',location.pathname)}catch(e){}return true}return false}
 function boot(){
  $$('i[data-ic]').forEach(i=>{i.outerHTML=ic(i.dataset.ic)});
- {const m=location.hash.match(/(?:^#|&)k=([^&]+)/);if(m){try{MK=decodeURIComponent(m[1])}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}}}
+ parseHash();
  const h=location.hash.slice(1);if(TABS.includes(h))S.tab=h;
  try{S.meId=localStorage.getItem('bst-me')}catch(e){}
  hold++;
