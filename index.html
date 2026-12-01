@@ -662,7 +662,7 @@ function eventSheet(e,docs){
  e=e||{members:S.meId?[S.meId]:[],type:'연차',start:S.cal.sel||TODAY,end:S.cal.sel||TODAY,memo:''};
  docs=docs||(e.id?[e]:[]);
  let type=e.type;if(type==='오전반차'||type==='오후반차')type='연차';
- const sel=people(e),G=GEUN.includes(type),all=!e.startTime,st=e.startTime||'09:00',et=e.endTime||'18:00';
+ const sel=people(e),G=GEUN.includes(type),all=!e.startTime,st=e.startTime||'09:00',et=e.endTime||(e.startTime?(x=>`${pad2(Math.min(23,Math.floor(x/60)))}:${pad2(x%60)}`)(toMin(e.startTime)+60):'18:00');
  const ttl=isGeun(e)?'':(e.title||e.memo||''),SER=docs.length===1?seriesOf(docs[0]):[],gap=SER.length>1?diff(SER[1].start,SER[0].start):0;
  const repDef=SER.length>1?(gap===14?'2주마다':gap>=28?'매월':'매주'):'안 함',untilDef=SER.length>1?SER[SER.length-1].start:addD(e.start,90);
  const ov=sheet({title:isNew?'일정 등록':'일정 수정',body:`<div class="fh">근태</div>${chipsH('type',TC_G,type)}<div class="fh">일정</div>${chipsH('type',TC_S,type)}
