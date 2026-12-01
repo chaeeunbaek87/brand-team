@@ -888,7 +888,7 @@ async function decodeImport(b64){
 }
 async function tryImport(){
  let p=null;try{p=sessionStorage.getItem('bst-imp')}catch(e){}
- if(!p||IMPORTING||!LOADED['members:all']||!LOADED['config:all'])return;
+ if(!p||IMPORTING||!LOADED['members:all']||!LOADED['config:all']||!LOADED['events:base'])return;
  IMPORTING=true;try{sessionStorage.removeItem('bst-imp')}catch(e){}
  try{const d=await decodeImport(p);if(!d||d.kind!=='bst-import')throw 0;toast('데이터를 넣고 있어요');const r=await applyImport(d);toast(r)}
  catch(e){console.error(e);toast('가져오지 못했어요. 링크를 다시 열어 주세요',1)}
@@ -902,7 +902,7 @@ async function applyImport(d){
  for(const[nmx,sv]of Object.entries(shifts))if(!order.includes(nmx)){const m=byName.get(nmx);if(m)await save('members',m.id,{...clean(m),shift:String(sv)})}
  const idOf=x=>{const m=byName.get(x);return m?m.id:''};
  const nf=(d.folders||[]).filter(f=>!folders().some(x=>x.k===f.k));if(nf.length)await cfgSave({folders:[...folders(),...nf]});
- for(const e of d.events||[]){const{id,member,members,...r}=e,ids=(members&&members.length?members:(member?[member]:[])).map(idOf).filter(Boolean);if(GEUN.includes(r.type)&&!ids.length)continue;await save('events',id,{...r,members:ids,member:ids[0]||'',name:ids.map(nm).join(', '),by:S.meId||'',at:Date.now()})}
+ for(const e of d.events||[]){const{id,member,members,...r}=e,ex=id&&S.events.find(x=>x.id===id);if(ex&&member===undefined&&members===undefined){const{id:_i,_ids,...o}=ex;await save('events',id,{...o,...r,at:Date.now()});continue}const ids=(members&&members.length?members:(member?[member]:[])).map(idOf).filter(Boolean);if(GEUN.includes(r.type)&&!ids.length)continue;await save('events',id,{...r,members:ids,member:ids[0]||'',name:ids.map(nm).join(', '),by:S.meId||'',at:Date.now()})}
  for(const x of d.expenses||[]){const{id,members,...r}=x,ids=(members||[]).map(idOf).filter(Boolean);await save('expenses',id,{...r,members:ids,member:ids[0]||'',name:ids.map(nm).join(', '),month:r.date.slice(0,7),at:Date.now()})}
  for(const x of d.deadlines||[]){const{id,owner,...r}=x;await save('deadlines',id,{...r,owner:owner?idOf(owner):'',at:Date.now()})}
  for(const m of d.minutes||[])if(!m.folder&&m.folderName){const f=folders().find(x=>x.n===m.folderName);if(f)m.folder=f.k;else{const k=uid();await cfgSave({folders:[...folders(),{k,n:m.folderName,d:''}]});m.folder=k}}
