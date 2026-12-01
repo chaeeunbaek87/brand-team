@@ -430,8 +430,8 @@ function vToday(){
  S.minutes.forEach(m=>(m.todos||[]).forEach(t=>{if(!t.done&&t.due&&t.due<=wkEnd)items.push({date:t.due,m,t})}));
  S.deadlines.forEach(d=>{if(d.date>=TODAY&&d.date<=wkEnd)items.push({date:d.date,d})});
  items.sort((a,b)=>a.date.localeCompare(b.date));
- const wk=items.length?`<div class="list ic">${items.map(x=>x.t?todoRow(x.m,x.t,true):dlRow(x.d)).join('')}</div>`:emptyB('check','챙길 일이 없어요','');
- h+=grp('이번주 할 일',wk);
+ const wk=items.length?`<div class="list ic">${items.map(x=>x.t?todoRow(x.m,x.t,true):dlRow(x.d)).join('')}</div>`:emptyB('check','이번주 주요 사항이 없어요','');
+ h+=grp('이번주 주요 사항',wk);
  const b=bsum(S.expCur,CUR);
  h+=grp(`${+CUR.slice(5)}월 법카`,bcard(b,true),`<button data-act="go" data-t="budget">내역 보기</button>`);
  const soon=S.deadlines.filter(d=>d.date>wkEnd&&d.date<=addD(TODAY,30)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
@@ -445,7 +445,7 @@ function evRow(e){
 }
 function todoRow(m,t,showSrc){
  const late=t.due&&t.due<TODAY&&!t.done;
- return `<div class="row"><button class="ck${t.done?' done':''}" data-act="todo" data-m="${esc(m.id)}" data-t="${esc(t.id)}" aria-label="${t.done?'완료 취소':'완료'}">${ic(t.done?'checkc':'circle')}</button><button class="rt" data-act="openMin" data-id="${esc(m.id)}"><b class="${t.done?'done-t':''}">${esc(t.t)}</b><small>${esc(t.who?nm(t.who):'담당 미정')}${showSrc?` · ${esc(m.title)}`:''}</small></button>${t.due?`<span class="rv${late?' red':''}">${esc(showSrc?dayLbl(t.due):dotD(t.due))}</span>`:''}</div>`;
+ return `<div class="row"><button class="ck${t.done?' done':''}" data-act="todo" data-m="${esc(m.id)}" data-t="${esc(t.id)}" aria-label="${t.done?'완료 취소':'완료'}">${ic(t.done?'checkc':'circle')}</button><button class="rt" data-act="openMin" data-id="${esc(m.id)}"><b class="${t.done?'done-t':''}">${esc(t.t)}</b><small>${[t.who?nm(t.who):'',showSrc?m.title:''].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</small></button>${t.due?`<span class="rv${late?' red':''}">${esc(showSrc?dayLbl(t.due):dotD(t.due))}</span>`:''}</div>`;
 }
 function dlRow(d){
  const n=diff(d.date,TODAY),k=dlk(d.kind);
@@ -489,7 +489,7 @@ function vSchedule(){
 }
 
 function minRow(m,showF=true){
- const f=fold(m.folder),dec=m.decisions?String(m.decisions).split('\n')[0]:'';
+ const f=fold(m.folder),dec='';
  return `<button class="row" data-act="openMin" data-id="${esc(m.id)}"><div class="rt"><b class="s">${esc(m.title)}</b><small>${esc(dotD(m.date))}${showF?`  ${esc(f.n)}`:''}${dec?` · ${esc(dec)}`:''}</small></div>${ic('chevR','chev')}</button>`;
 }
 const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0);
@@ -501,9 +501,9 @@ function vNotes(){
   const list=S.minutes.filter(m=>N.folder==='all'||(N.folder==='none'?fold(m.folder)===NOF:m.folder===N.folder)).sort(byDate);
   return head(f.n,`${list.length}개`,{back:'notesBack',right:addBtn('newMinute','회의록 작성')})+`<section class="grp">${list.length?`<div class="list">${list.map(m=>minRow(m,N.folder==='all')).join('')}</div>`:emptyB('notes','아직 회의록이 없어요','',canW()?`<button class="tbtn" data-act="newMinute">${ic('plus')}회의록 작성</button>`:'')}</section>`;
  }
- let h=head('회의록','',{right:addBtn('newMinute','회의록 작성')})+`<label class="search">${ic('search')}<span class="sr">검색</span><input id="q" type="search" placeholder="제목, 내용, 결정사항 검색" value="${esc(N.q)}" autocomplete="off"></label>`;
+ let h=head('회의록','',{right:addBtn('newMinute','회의록 작성')})+`<label class="search">${ic('search')}<span class="sr">검색</span><input id="q" type="search" placeholder="제목, 내용 검색" value="${esc(N.q)}" autocomplete="off"></label>`;
  const q=N.q.trim().toLowerCase();
- if(q){const r=S.minutes.filter(m=>[m.title,m.body,m.decisions,fold(m.folder).n,...(m.todos||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q)).sort(byDate);
+ if(q){const r=S.minutes.filter(m=>[m.title,m.body,fold(m.folder).n,...(m.todos||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q)).sort(byDate);
   return h+`<section class="grp">${r.length?`<div class="list">${r.map(minRow).join('')}</div>`:emptyB('search','검색 결과가 없어요','')}</section>`}
  const cnt=k=>S.minutes.filter(m=>m.folder===k).length,ed=N.edit&&canW(),orphan=S.minutes.filter(m=>fold(m.folder)===NOF).length;
  const fi=`<span class="sq" style="--c:var(--f3);color:var(--blue)">${ic('folder')}</span>`;
@@ -518,8 +518,7 @@ function vMinute(m){
  let h=head(m.title,'',{back:'minBack',right:canW()?`<button class="gb gl txt" data-act="editMin" data-id="${esc(m.id)}">편집</button>`:''});
  h+=`<section class="grp" style="margin-top:12px"><div class="list"><div class="row"><span class="lb">날짜</span><span class="rv" style="margin-left:auto">${esc(longD(m.date))}</span></div><div class="row"><span class="lb">폴더</span><span class="rv" style="margin-left:auto">${esc(f.n)}</span></div>${m.by&&mem(m.by)?`<div class="row"><span class="lb">작성자</span><span class="rv" style="margin-left:auto">${esc(nm(m.by))}</span></div>`:''}${att.length?`<div class="row"><span class="lb">참석자</span><span class="rv" style="margin-left:auto">${att.length}명</span></div>`:''}</div>${att.length?`<p class="gf">${esc(att.map(nm).join(', '))}</p>`:''}</section>`;
  if(m.body)h+=grp('내용',`<div class="list"><p class="pre">${esc(m.body)}</p></div>`);
- if(m.decisions)h+=grp('결정사항',`<div class="list"><p class="pre">${esc(m.decisions)}</p></div>`);
- if(todos.length)h+=grp('할 일',`<div class="list ic">${todos.map(t=>todoRow(m,t,false)).join('')}</div>`);
+  if(todos.length)h+=grp('주요 사항',`<div class="list ic">${todos.map(t=>todoRow(m,t,false)).join('')}</div>`);
  if(m.at)h+=`<p class="gf" style="margin-top:18px">${esc(md(ymd(new Date(m.at))))} 최종 수정</p>`;
  return h;
 }
@@ -676,21 +675,22 @@ function expSheet(e){
   const ok=await save('expenses',e.id||uid(),{...e,id:undefined,amount,members,member:members[0],name:members.map(nm).join(', '),cat:picked(ov,'cat')[0]||'기타',date,month:date.slice(0,7),memo:$('#f-memo',ov).value.trim(),at:e.at||Date.now()});if(ok)toast(isNew?`${won(amount)} 등록했어요`:'수정했어요');return ok}});
  updSplit(SH&&SH.ov);
 }
-function todoEd(t){return `<div class="row te" data-id="${esc(t.id)}" data-done="${t.done?1:''}"><input class="fi left" placeholder="할 일" value="${esc(t.t||'')}" aria-label="할 일"><div class="te2">${memSel(t.who,'담당')}<input class="fi" type="date" value="${esc(t.due||'')}" aria-label="기한"><button type="button" class="rm" data-act="todoRm" aria-label="할 일 삭제">${ic('x')}</button></div></div>`}
+function todoEd(t){return `<div class="row te" data-id="${esc(t.id)}" data-done="${t.done?1:''}"><input class="fi left" placeholder="예: 12/5 팀장 보고, 테마 시안 공유" value="${esc(t.t||'')}" aria-label="내용"><div class="te2">${memSel(t.who,'담당')}<input class="fi" type="date" value="${esc(t.due||'')}" aria-label="날짜"><button type="button" class="rm" data-act="todoRm" aria-label="삭제">${ic('x')}</button></div></div>`}
 function minSheet(m){
  const isNew=!m,dk=(folders().find(f=>f.k==='ops')||folders()[0]||NOF).k;
- m=m||{title:'',date:TODAY,folder:S.notes.folder&&fold(S.notes.folder)!==NOF?S.notes.folder:dk,attendees:S.meId?[S.meId]:[],body:'',decisions:'',todos:[]};
+ m=m||{title:'',date:TODAY,folder:S.notes.folder&&fold(S.notes.folder)!==NOF?S.notes.folder:dk,attendees:S.meId?[S.meId]:[],body:'',todos:[]};
  const f=fold(m.folder);
- sheet({title:isNew?'새 회의록':'회의록 수정',focus:'#f-t',body:`<div class="list"><div class="row"><input class="fi left" id="f-t" maxlength="60" placeholder="제목" value="${esc(m.title)}" style="font-weight:600"></div><div class="row"><span class="lb">작성자</span>${memSel(m.by||S.meId,'선택','f-by')}</div><div class="row"><span class="lb">날짜</span><input class="fi" type="date" id="f-d" value="${esc(m.date)}" style="margin-left:auto"></div><div class="row"><span class="lb">폴더</span><span class="sw"><select id="f-folder" aria-label="폴더">${f===NOF?'<option value="" selected>미분류</option>':''}${folders().map(x=>`<option value="${esc(x.k)}"${x.k===f.k?' selected':''}>${esc(x.n)}</option>`).join('')}</select>${ic('ud')}</span></div></div><div class="err" id="e-t"></div>
+ sheet({title:isNew?'새 회의록':'회의록 수정',focus:'#f-t',body:`<div class="list"><div class="row"><input class="fi left" id="f-t" maxlength="60" placeholder="제목" value="${esc(m.title)}" style="font-weight:600"></div><div class="row"><span class="lb">날짜</span><input class="fi" type="date" id="f-d" value="${esc(m.date)}" style="margin-left:auto"></div></div><div class="err" id="e-t"></div>
+ <div class="fh">폴더</div>${chipsH('folder',folders().map(x=>({k:x.k,n:x.n,c:'blue'})),f.k,{icon:false})}
+ <div class="fh">작성자</div>${S.members.length?chipsH('by',team().map(x=>({k:x.id,n:x.name,c:'blue'})),m.by&&mem(m.by)?m.by:(S.meId||''),{icon:false}):''}
  <div class="fh">참석자</div>${S.members.length?`<div class="chips"><button type="button" class="chip" data-act="allAtt">전원</button>${team().map(x=>`<button type="button" class="chip${(m.attendees||[]).includes(x.id)?' on':''}" data-act="chip" data-g="att" data-multi="1" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:`<p class="gf" style="margin:0 16px">등록된 팀원이 없어요</p>`}
  <div class="fh">내용</div><div class="list"><textarea class="ta" id="f-b" maxlength="20000" placeholder="안건과 논의 내용">${esc(m.body||'')}</textarea></div>
- <div class="fh">결정사항</div><div class="list"><textarea class="ta" id="f-dc" maxlength="5000" placeholder="결정된 사항만 간단히" style="min-height:80px">${esc(m.decisions||'')}</textarea></div>
- <div class="fh">할 일</div><div class="list" id="todos">${(m.todos||[]).map(todoEd).join('')}<button type="button" class="row add" data-act="todoAdd">${ic('plus')}할 일 추가</button></div>`,
+ <div class="fh">주요 사항</div><div class="list" id="todos">${(m.todos||[]).map(todoEd).join('')}<button type="button" class="row add" data-act="todoAdd">${ic('plus')}주요 사항 추가</button></div>`,
  del:isNew?null:async()=>{const ok=await remove('minutes',m.id);if(ok){S.notes.open=null;render()}return ok},
  save:async ov=>{const title=$('#f-t',ov).value.trim();if(!title)return errAt(ov,'e-t','제목을 입력해 주세요');
   const todos=$$('.te',ov).map(r=>({id:r.dataset.id,t:$('input.left',r).value.trim(),who:$('select',r).value,due:$('input[type=date]',r).value,done:!!r.dataset.done})).filter(t=>t.t);
   const id=m.id||uid();
-  const ok=await save('minutes',id,{...m,id:undefined,title,date:$('#f-d',ov).value||TODAY,folder:$('#f-folder',ov).value,folderName:fold($('#f-folder',ov).value).n,sub:undefined,part:undefined,attendees:picked(ov,'att'),body:$('#f-b',ov).value.trim(),decisions:$('#f-dc',ov).value.trim(),todos,by:$('#f-by',ov).value||m.by||S.meId||'',at:Date.now()});
+  const ok=await save('minutes',id,{...m,id:undefined,title,date:$('#f-d',ov).value||TODAY,folder:picked(ov,'folder')[0]||'',folderName:fold(picked(ov,'folder')[0]||'').n,sub:undefined,part:undefined,attendees:picked(ov,'att'),body:$('#f-b',ov).value.trim(),todos,by:picked(ov,'by')[0]||m.by||S.meId||'',at:Date.now()});
   if(ok){toast(isNew?'회의록을 등록했어요':'수정했어요');if(isNew){S.tab='notes';S.notes.open=id;setHash('notes');render()}}return ok}});
 }
 const cfgSave=p=>save('config','app',{budget:+(S.cfg.budget||3000000),byMonth:{...(S.cfg.byMonth||{})},folders:folders(),...p});
