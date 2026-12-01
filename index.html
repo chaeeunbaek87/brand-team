@@ -10,9 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="브랜드전략팀">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" href="favicon-32.png?v=2" sizes="32x32">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -211,6 +211,7 @@ input[type=date].fi,input[type=time].fi{flex:none;width:auto;background:var(--f3
 @media(min-width:900px){body.locked{padding-left:0}}
 .lock{max-width:340px;margin:0 auto;padding:16vh 8px 40px;text-align:center}
 .appic{width:84px;height:84px;border-radius:22px;background:var(--blue);color:#fff;display:grid;place-items:center;margin:0 auto 18px;box-shadow:0 10px 30px color-mix(in srgb,var(--blue) 35%,transparent)}
+.appimg{width:96px;height:96px;border-radius:24px;display:block;margin:0 auto 18px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
 .appic svg{width:46px;height:46px;stroke-width:1.6}
 .lockin{display:block;width:100%;height:52px;margin-top:26px;border:0;border-radius:16px;background:var(--card);text-align:center;font-size:17px;padding:0 16px;color:var(--label)}
 .dt2{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.dt2 .fi{font-size:15px;padding:6px 8px}.dt2 .fi::-webkit-calendar-picker-indicator{margin-left:2px;width:14px;padding:0}.allday .tm{display:none}.leave .nl,.part .dte{display:none}.part .tm{display:block}.seg2{display:flex;gap:8px;margin-top:10px}.seg2 .seg{flex:1}.side .me svg{width:22px;height:22px;color:var(--l2)}[hidden]{display:none!important}
@@ -232,7 +233,7 @@ input[type=date].fi,input[type=time].fi{flex:none;width:auto;background:var(--f3
 <main id="main"><div class="top"></div><div class="head"><h1 class="lt">오늘</h1><p class="sub l2">불러오는 중</p></div></main>
 <div class="tabbar gl" id="tabbar" role="tablist" aria-label="탭">
  <button class="tab" role="tab" data-act="go" data-t="today" data-tab="today"><i data-ic="home"></i><span>오늘</span></button>
- <button class="tab" role="tab" data-act="go" data-t="schedule" data-tab="schedule"><i data-ic="cal"></i><span>근태</span></button>
+ <button class="tab" role="tab" data-act="go" data-t="schedule" data-tab="schedule"><i data-ic="cal"></i><span>일정</span></button>
  <button class="tab" role="tab" data-act="go" data-t="notes" data-tab="notes"><i data-ic="notes"></i><span>회의록</span></button>
  <button class="tab" role="tab" data-act="go" data-t="budget" data-tab="budget"><i data-ic="card"></i><span>법카</span></button>
  <button class="tab" role="tab" data-act="go" data-t="more" data-tab="more"><i data-ic="more"></i><span>더보기</span></button>
@@ -303,8 +304,9 @@ ext:'<path d="M13.6 4.4h6v6M19.6 4.4l-8.4 8.4M17.6 13.6v4a2 2 0 0 1-2 2H6.4a2 2 
 };
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
 
-const TYPES=[['연차','green','sun'],['출장','blue','case'],['외근','orange','pin'],['교육','purple','grad'],['기타','gray','dots'],['오전반차','mint','half'],['오후반차','mint','half']].map(([k,c,i])=>({k,c,i}));
-const TCHIPS=TYPES.slice(0,5),MEMO_T=['출장','외근','교육','기타'],DURS=['종일','4시간','2시간','1시간'];
+const TYPES=[['연차','green','sun'],['출장','blue','case'],['외근','orange','pin'],['교육','purple','grad'],['기타','gray','dots'],['회의','indigo','people'],['행사','pink','flag'],['휴일','red','cal'],['오전반차','mint','half'],['오후반차','mint','half']].map(([k,c,i])=>({k,c,i}));
+const TEAM_T=['회의','행사','휴일'],isTeamEv=e=>TEAM_T.includes(e.type),evTitle=e=>isTeamEv(e)?(e.title||e.type):nm(e.member);
+const TCHIPS=TYPES.slice(0,8),MEMO_T=['출장','외근','교육','기타'],DURS=['종일','4시간','2시간','1시간'];
 const evLabel=e=>e.type==='연차'&&e.hours&&e.hours<8?`연차 ${e.hours}시간`:(e.type||'기타');
 const pad2=n=>String(n).padStart(2,'0');
 function leaveTimes(h,shift,half){const s=+shift||9,e=s+9;return half==='오후'?[`${pad2(e-h)}:00`,`${pad2(e)}:00`]:[`${pad2(s)}:00`,`${pad2(s+h)}:00`]}
@@ -421,11 +423,12 @@ function vToday(){
  let h=head('오늘',esc(longD(TODAY)),{right});
  if(!S.members.length&&S.mode!=='loading')h+=`<section class="grp">${emptyB('people','아직 팀원이 없어요','',(canW()?`<button class="tbtn" data-act="addMembers">${ic('plus')}팀원 추가</button>`:''))}</section>`;
  const wkEnd=addD(TODAY,6);
- const now=S.events.filter(e=>e.start<=TODAY&&e.end>=TODAY).sort((a,b)=>nm(a.member).localeCompare(nm(b.member),'ko'));
- const later=S.events.filter(e=>e.start>TODAY&&e.start<=wkEnd).length;
+ const today=S.events.filter(e=>e.start<=TODAY&&e.end>=TODAY),now=today.filter(e=>!isTeamEv(e)).sort((a,b)=>nm(a.member).localeCompare(nm(b.member),'ko')),tev=today.filter(isTeamEv).sort(evSort);
+ const later=S.events.filter(e=>!isTeamEv(e)&&e.start>TODAY&&e.start<=wkEnd).length;
+ if(tev.length)h+=grp('오늘 일정',`<div class="list ic">${tev.map(evRow).join('')}</div>`);
  const absRows=now.length?now.map(evRow).join(''):`<div class="row"><span class="sq" style="--c:var(--green)">${ic('check')}</span><div class="rt"><b>오늘은 모두 출근했어요</b></div></div>`;
  const ppl=new Set(now.map(e=>e.member)).size;
- h+=grp(`오늘 근태${ppl?` <span class="l2" style="font-weight:400">${ppl}명</span>`:''}`,`<div class="list ic">${absRows}</div>`+(later?`<p class="gf">이번주 근태 일정이 ${later}건 더 있어요</p>`:''),`<button data-act="go" data-t="schedule">전체 보기</button>`);
+ h+=grp(`오늘 근태${ppl?` <span class="l2" style="font-weight:400">${ppl}명</span>`:''}`,`<div class="list ic">${absRows}</div>`+(later?`<p class="gf">이번주 근태가 ${later}건 더 있어요</p>`:''),`<button data-act="go" data-t="schedule">전체 보기</button>`);
  const items=[];
  S.minutes.forEach(m=>(m.todos||[]).forEach(t=>{if(!t.done&&t.due&&t.due<=wkEnd)items.push({date:t.due,m,t})}));
  S.deadlines.forEach(d=>{if(d.date>=TODAY&&d.date<=wkEnd)items.push({date:d.date,d})});
@@ -441,7 +444,7 @@ function vToday(){
 function evRow(e){
  const t=typeOf(e.type),tm=e.startTime?`${e.startTime}${e.endTime?'–'+e.endTime:''}`:'';
  const rng=e.start===e.end?`${mdw(e.start)}${tm?' '+tm:''}`:`${dotD(e.start)}${e.startTime?' '+e.startTime:''} – ${dotD(e.end)}${e.endTime?' '+e.endTime:''}`;
- return `<button class="row" data-act="editEvent" data-id="${esc(e.id)}">${sq(t.i,t.c)}<div class="rt"><b>${esc(nm(e.member))}</b><small>${esc(evLabel(e))} · ${esc(rng)}${e.memo?` · ${esc(e.memo)}`:''}</small></div></button>`;
+ return `<button class="row" data-act="editEvent" data-id="${esc(e.id)}">${sq(t.i,t.c)}<div class="rt"><b>${esc(evTitle(e))}</b><small>${esc(evLabel(e))} · ${esc(rng)}${e.memo?` · ${esc(e.memo)}`:''}</small></div></button>`;
 }
 function todoRow(m,t,showSrc){
  const late=t.due&&t.due<TODAY&&!t.done;
@@ -471,27 +474,28 @@ function vSchedule(){
   title=ws.slice(0,7)===we.slice(0,7)?`${md(ws)} – ${parse(we).getDate()}일`:`${md(ws)} – ${md(we)}`;
   const strip=`<div class="strip">${days.map((d,i)=>{const ev=S.events.filter(e=>e.start<=d&&e.end>=d);return `<button data-act="calSel" data-d="${d}" class="${i>4?'we ':''}${d===TODAY?'today ':''}${K.sel===d?'sel':''}" aria-label="${esc(longD(d))}"><span class="wd">${WD[parse(d).getDay()]}</span><span class="dn">${parse(d).getDate()}</span><span class="dots">${ev.slice(0,3).map(e=>`<i style="--c:${C(typeOf(e.type).c)}"></i>`).join('')}</span></button>`}).join('')}</div>`;
   const from=K.sel||ws,to=K.sel||we;
-  const evs=S.events.filter(e=>e.start<=to&&e.end>=from).sort((x,y)=>x.start.localeCompare(y.start)||nm(x.member).localeCompare(nm(y.member),'ko'));
-  body=strip+grp(K.sel?esc(longD(K.sel)):'주간 근태',evs.length?`<div class="list ic">${evs.map(evRow).join('')}</div>`:emptyB('cal','근태 일정이 없어요',''),K.sel?`<button data-act="calSel" data-d="${K.sel}">주 전체</button>`:'');
+  const evs=S.events.filter(e=>e.start<=to&&e.end>=from).sort(evSort);
+  body=strip+grp(K.sel?esc(longD(K.sel)):'주간 일정',evs.length?`<div class="list ic">${evs.map(evRow).join('')}</div>`:emptyB('cal','일정이 없어요',''),K.sel?`<button data-act="calSel" data-d="${K.sel}">주 전체</button>`:'');
  }else{
   const m=K.anchor.slice(0,7),first=m+'-01',gs=wkStart(first);
   const last=ymd(new Date(a.getFullYear(),a.getMonth()+1,0)),ge=addD(wkStart(last),6);
   const n=diff(ge,gs)+1,sel=K.sel||(m===CUR?TODAY:first);
   title=monthLbl(m);
   let g=['월','화','수','목','금','토','일'].map(w=>`<div class="wh">${w}</div>`).join('');
-  for(let i=0;i<n;i++){const d=addD(gs,i),ev=S.events.filter(e=>e.start<=d&&e.end>=d);
-   g+=`<button class="mc${d.slice(0,7)!==m?' out':''}${i%7>4?' we':''}${d===TODAY?' today':''}${d===sel?' sel':''}" data-act="calSel" data-d="${d}" aria-label="${esc(longD(d))}, 근태 ${ev.length}건"><span class="dn">${parse(d).getDate()}</span><span class="pills">${ev.slice(0,3).map(e=>`<span class="pill" style="--c:${C(typeOf(e.type).c)}">${esc(ini(nm(e.member)))} ${esc(e.type)}</span>`).join('')}${ev.length>3?`<span class="pill more">+${ev.length-3}</span>`:''}</span></button>`}
-  const evs=S.events.filter(e=>e.start<=sel&&e.end>=sel).sort((x,y)=>nm(x.member).localeCompare(nm(y.member),'ko'));
-  body=`<div class="mgrid">${g}</div>`+grp(esc(longD(sel)),evs.length?`<div class="list ic">${evs.map(evRow).join('')}</div>`:emptyB('cal','근태 일정이 없어요',''));
+  for(let i=0;i<n;i++){const d=addD(gs,i),ev=S.events.filter(e=>e.start<=d&&e.end>=d).sort(evSort);
+   g+=`<button class="mc${d.slice(0,7)!==m?' out':''}${i%7>4?' we':''}${d===TODAY?' today':''}${d===sel?' sel':''}" data-act="calSel" data-d="${d}" aria-label="${esc(longD(d))}, 일정 ${ev.length}건"><span class="dn">${parse(d).getDate()}</span><span class="pills">${ev.slice(0,3).map(e=>`<span class="pill" style="--c:${C(typeOf(e.type).c)}">${isTeamEv(e)?esc(evTitle(e)):`${esc(ini(nm(e.member)))} ${esc(e.type)}`}</span>`).join('')}${ev.length>3?`<span class="pill more">+${ev.length-3}</span>`:''}</span></button>`}
+  const evs=S.events.filter(e=>e.start<=sel&&e.end>=sel).sort(evSort);
+  body=`<div class="mgrid">${g}</div>`+grp(esc(longD(sel)),evs.length?`<div class="list ic">${evs.map(evRow).join('')}</div>`:emptyB('cal','일정이 없어요',''));
  }
  const nav=`<div class="mnav"><button class="nb" data-act="calMove" data-n="-1" aria-label="이전">${ic('chevL')}</button><b>${esc(title)}</b><button class="nb" data-act="calMove" data-n="1" aria-label="다음">${ic('chevR')}</button><button class="tb2" data-act="calToday">오늘</button></div>`;
- return head('근태','',{right:addBtn('addEvent','근태 등록')})+nav+`<div class="seg">${[['week','주'],['month','월']].map(([v,l])=>`<button data-act="calView" data-v="${v}" class="${K.view===v?'on':''}">${l}</button>`).join('')}</div>`+body;
+ return head('일정','',{right:addBtn('addEvent','일정 등록')})+nav+`<div class="seg">${[['week','주'],['month','월']].map(([v,l])=>`<button data-act="calView" data-v="${v}" class="${K.view===v?'on':''}">${l}</button>`).join('')}</div>`+body;
 }
 
 function minRow(m,showF=true){
  const f=fold(m.folder),dec='';
  return `<button class="row" data-act="openMin" data-id="${esc(m.id)}"><div class="rt"><b class="s">${esc(m.title)}</b><small>${esc(dotD(m.date))}${showF?`  ${esc(f.n)}`:''}${dec?` · ${esc(dec)}`:''}</small></div>${ic('chevR','chev')}</button>`;
 }
+const evSort=(x,y)=>x.start.localeCompare(y.start)||(isTeamEv(y)-isTeamEv(x))||String(x.startTime||'').localeCompare(String(y.startTime||''))||evTitle(x).localeCompare(evTitle(y),'ko');
 const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0);
 function vNotes(){
  const N=S.notes;
@@ -550,7 +554,7 @@ function vMore(){
  let h=head('더보기');
  h+=`<section class="grp" style="margin-top:10px"><button class="prof" data-act="pickMe">${sq('person','blue')}<div class="rt"><b class="t3" style="font-weight:600">${esc(me?me.name:'내 계정')}</b><small>${me?'내 계정':'아직 선택하지 않았어요'}</small></div>${ic('chevR','chev')}</button></section>`;
  h+=grp('팀',`<div class="list ic"><button class="row" data-act="openMore" data-p="deadlines">${sq('flag','red')}<div class="rt"><b>주요 기한</b></div><span class="rv">${up?`${up}건`:''}</span>${ic('chevR','chev')}</button><button class="row" data-act="openMore" data-p="links">${sq('link','blue')}<div class="rt"><b>자료실</b></div><span class="rv">${S.links.length||''}</span>${ic('chevR','chev')}</button><button class="row" data-act="openMore" data-p="members">${sq('people','gray')}<div class="rt"><b>팀원</b></div><span class="rv">${S.members.length}명</span>${ic('chevR','chev')}</button></div>`);
- h+=grp('설정',`<div class="list ic"><button class="row" data-act="budgetSheet">${sq('bank','green')}<div class="rt"><b>법카 월 예산</b></div><span class="rv num">${esc(won(budgetFor(CUR)))}</span>${ic('chevR','chev')}</button><button class="row" data-act="openMore" data-p="trash">${sq('trash','gray')}<div class="rt"><b>최근 삭제된 항목</b></div>${ic('chevR','chev')}</button><button class="row" data-act="pwSheet">${sq('lock','indigo')}<div class="rt"><b>팀 비밀번호 변경</b></div>${ic('chevR','chev')}</button><button class="row desk-row" data-act="backup">${sq('down','teal')}<div class="rt"><b>전체 데이터 백업</b></div>${ic('chevR','chev')}</button></div>`);
+ h+=grp('설정',`<div class="list ic"><button class="row" data-act="budgetSheet">${sq('bank','green')}<div class="rt"><b>법카 월 예산</b></div><span class="rv num">${esc(won(budgetFor(CUR)))}</span>${ic('chevR','chev')}</button><button class="row" data-act="openMore" data-p="trash">${sq('trash','gray')}<div class="rt"><b>최근 삭제된 항목</b></div>${ic('chevR','chev')}</button><button class="row" data-act="inviteSheet">${sq('link','teal')}<div class="rt"><b>팀원 초대 링크</b></div>${ic('chevR','chev')}</button><button class="row" data-act="pwSheet">${sq('lock','indigo')}<div class="rt"><b>팀 비밀번호 변경</b></div>${ic('chevR','chev')}</button><button class="row" data-act="importData">${sq('down','blue')}<div class="rt"><b>데이터 가져오기</b></div>${ic('chevR','chev')}</button><button class="row desk-row" data-act="backup">${sq('down','teal')}<div class="rt"><b>전체 데이터 백업</b></div>${ic('chevR','chev')}</button></div>`);
  return h;
 }
 function vDeadlines(){
@@ -569,8 +573,8 @@ function vLinks(){
    return `<div class="row">${sq('link','blue')}${ok?`<a class="rt" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit"><b>${esc(x.title)}</b><small>${esc(x.note||host)}</small></a>`:`<div class="rt"><b>${esc(x.title)}</b><small>링크 주소를 확인해 주세요</small></div>`}${canW()?`<button class="rm" data-act="editLink" data-id="${esc(x.id)}" aria-label="편집">${ic('dots')}</button>`:''}</div>`}).join('')}</div>`)});
  return h;
 }
-const TLABEL={events:['근태','cal','green'],minutes:['회의록','notes','orange'],expenses:['법카','card','blue'],deadlines:['기한','flag','red'],links:['자료','link','teal'],members:['팀원','person','gray']};
-const trashTitle=(c,d)=>c==='events'?`${d.name||nm(d.member)} · ${evLabel(d)}`:c==='expenses'?`${won(d.amount)} · ${d.cat||''}`:c==='members'?d.name:d.title;
+const TLABEL={events:['일정','cal','green'],minutes:['회의록','notes','orange'],expenses:['법카','card','blue'],deadlines:['기한','flag','red'],links:['자료','link','teal'],members:['팀원','person','gray']};
+const trashTitle=(c,d)=>c==='events'?(isTeamEv(d)?`${d.title||''} · ${d.type}`:`${d.name||nm(d.member)} · ${evLabel(d)}`):c==='expenses'?`${won(d.amount)} · ${d.cat||''}`:c==='members'?d.name:d.title;
 function vTrash(){
  const items=[];Object.keys(TLABEL).forEach(c=>lmap(c).forEach((d,id)=>{if(d.deletedAt)items.push({c,id,d})}));items.sort((a,b)=>b.d.deletedAt-a.d.deletedAt);
  let h=head('최근 삭제된 항목','',{back:'moreBack'});
@@ -589,11 +593,11 @@ function vMembers(){
 const VIEWS={today:vToday,schedule:vSchedule,notes:vNotes,budget:vBudget,more:vMore};
 function side(){
  const me=mem(S.meId);
- $('#side').innerHTML=`<div class="brand"><div class="t2">브랜드전략팀</div><div class="fn l2" style="margin-top:2px">${S.members.length?`${S.members.length}명`:'팀 관리'}</div></div>${[['today','오늘','home'],['schedule','근태','cal'],['notes','회의록','notes'],['budget','법카','card'],['more','더보기','more']].map(([t,l,i])=>`<button class="nav-i${S.tab===t?' on':''}" data-act="go" data-t="${t}">${ic(i)}${l}</button>`).join('')}<button class="me" data-act="pickMe">${ic('person')}<span class="sub">${esc(me?me.name:'내 계정')}</span></button>${canW()?`<button class="new" data-act="menu" data-side="1">${ic('plus')}새로 등록</button>`:''}`;
+ $('#side').innerHTML=`<div class="brand"><div class="t2">브랜드전략팀</div><div class="fn l2" style="margin-top:2px">${S.members.length?`${S.members.length}명`:'팀 관리'}</div></div>${[['today','오늘','home'],['schedule','일정','cal'],['notes','회의록','notes'],['budget','법카','card'],['more','더보기','more']].map(([t,l,i])=>`<button class="nav-i${S.tab===t?' on':''}" data-act="go" data-t="${t}">${ic(i)}${l}</button>`).join('')}<button class="me" data-act="pickMe">${ic('person')}<span class="sub">${esc(me?me.name:'내 계정')}</span></button>${canW()?`<button class="new" data-act="menu" data-side="1">${ic('plus')}새로 등록</button>`:''}`;
 }
 function render(){
  document.body.classList.toggle('locked',S.mode==='lock'||S.mode==='setup');
- if(S.mode==='setup'){const m=$('#main');m.className='';m.innerHTML=`<div class="lock"><div class="appic">${ic('people')}</div><h1 class="t2">브랜드전략팀</h1><p class="sub l2" style="margin:6px 0 0">연결 설정을 준비하고 있어요</p></div>`;return}
+ if(S.mode==='setup'){const m=$('#main');m.className='';m.innerHTML=`<div class="lock"><img class="appimg" src="icon-192.png?v=2" alt=""><h1 class="t2">브랜드전략팀</h1><p class="sub l2" style="margin:6px 0 0">연결 설정을 준비하고 있어요</p></div>`;return}
  if(S.mode==='lock'){const m=$('#main');m.className='';if(!$('#lockf'))m.innerHTML=vLock();const p=$('#pw');if(p&&matchMedia('(hover:hover)').matches)p.focus();return}
  $$('[data-tab]').forEach(b=>{const on=b.dataset.tab===S.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
  $('#fab').style.display=canW()?'':'none';
@@ -629,18 +633,19 @@ function eventSheet(e){
  e=e||{member:S.meId,type:'연차',start:S.cal.sel||TODAY,end:S.cal.sel||TODAY,memo:''};
  let type=e.type,hours=e.hours||8,half=e.half||'오전';
  if(type==='오전반차'||type==='오후반차'){half=type.slice(0,2);type='연차';hours=4}
- let shift='9';try{shift=localStorage.getItem('bst-shift')||'9'}catch(x){}if(e.shift)shift=String(e.shift);
+ let shift='9';try{shift=localStorage.getItem('bst-shift')||'9'}catch(x){}const sm=mem(e.member);if(sm&&sm.shift)shift=String(sm.shift);if(e.shift)shift=String(e.shift);
  const isL=type==='연차',all=isL?hours>=8:!e.startTime,st=e.startTime||'09:00',et=e.endTime||'18:00';
- const sel=isNew?(S.meId?[S.meId]:[]):[e.member];
- const ov=sheet({title:isNew?'근태 등록':'근태 수정',body:`<div class="fh">대상</div><div class="chips">${isNew?'<button type="button" class="chip" data-act="allEv">전원</button>':''}${team().map(x=>`<button type="button" class="chip${sel.includes(x.id)?' on':''}" data-act="chip" data-g="evm" data-multi="1" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div><div class="err" id="e-mem"></div>
- <div class="fh">유형</div>${chipsH('type',TCHIPS,type)}
+ const sel=isNew?(S.meId?[S.meId]:[]):(e.member?[e.member]:[]),TM=TEAM_T.includes(type);
+ const ov=sheet({title:isNew?'일정 등록':'일정 수정',body:`<div class="fh">유형</div>${chipsH('type',TCHIPS,type)}
+ <div id="ttl-w"${TM?'':' hidden'}><div class="list" style="margin-top:12px"><div class="row"><input class="fi left" id="f-title" maxlength="40" placeholder="제목 · 예: 마케팅회의" value="${esc(e.title||'')}" style="font-weight:600"></div></div><div class="err" id="e-ttl"></div></div>
+ <div id="who-w"${TM?' hidden':''}><div class="fh">대상</div><div class="chips">${isNew?'<button type="button" class="chip" data-act="allEv">전원</button>':''}${team().map(x=>`<button type="button" class="chip${sel.includes(x.id)?' on':''}" data-act="chip" data-g="evm" data-multi="1" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div><div class="err" id="e-mem"></div></div>
  <div id="memo-w"${MEMO_T.includes(type)?'':' hidden'}><div class="list" style="margin-top:12px"><div class="row"><input class="fi left" id="f-memo" maxlength="40" placeholder="내용 (선택) · 예: 부산점 리뉴얼 미팅" value="${esc(e.memo||'')}"></div></div></div>
  <div id="lv"${isL?'':' hidden'}><div class="fh">사용 시간</div>${segH('dur',DURS,hours>=8?'종일':hours+'시간')}
   <div id="lv-p"${hours>=8?' hidden':''}><div class="seg2">${segH('shift',['8시 출근','9시 출근'],shift==='8'?'8시 출근':'9시 출근')}${segH('half',['오전','오후'],half)}</div></div></div>
  <div class="fh">일시</div><div class="list${all?' allday':''}${isL?' leave':''}${isL&&hours<8?' part':''}" id="when"><div class="row nl"><span class="lb">종일</span><label class="tg"><input type="checkbox" id="f-all"${all?' checked':''} aria-label="종일"><span></span></label></div><div class="row"><span class="lb">시작</span><span class="dt2"><input class="fi" type="date" id="f-s" value="${esc(e.start)}" aria-label="시작 날짜"><input class="fi tm" type="time" id="f-st" value="${esc(st)}" step="600" aria-label="시작 시간"></span></div><div class="row r-end"><span class="lb">종료</span><span class="dt2"><input class="fi dte" type="date" id="f-e" value="${esc(e.end)}" aria-label="종료 날짜"><input class="fi tm" type="time" id="f-et" value="${esc(et)}" step="600" aria-label="종료 시간"></span></div></div>`,
  del:e.id?()=>remove('events',e.id):null,
- save:async ov=>{const ids=picked(ov,'evm'),tp=picked(ov,'type')[0]||'기타',L=tp==='연차';
-  if(!ids.length)return errAt(ov,'e-mem','대상을 선택해 주세요');
+ save:async ov=>{const tp=picked(ov,'type')[0]||'기타',L=tp==='연차',T=TEAM_T.includes(tp),ids=T?['']:picked(ov,'evm'),title=T?$('#f-title',ov).value.trim():'';
+  if(T&&!title)return errAt(ov,'e-ttl','제목을 입력해 주세요');if(!ids.length)return errAt(ov,'e-mem','대상을 선택해 주세요');
   const h=L?({'종일':8,'4시간':4,'2시간':2,'1시간':1})[picked(ov,'dur')[0]||'종일']:0,part=L&&h<8;
   const allDay=L?!part:$('#f-all',ov).checked;
   let s=$('#f-s',ov).value||TODAY,en=part?s:($('#f-e',ov).value||s),st=allDay?'':$('#f-st',ov).value,et=allDay?'':$('#f-et',ov).value;
@@ -648,14 +653,15 @@ function eventSheet(e){
   const memo=MEMO_T.includes(tp)?$('#f-memo',ov).value.trim():'';
   const base={type:tp,start:s,end:en,allDay,startTime:st,endTime:et,memo,by:S.meId||'',at:Date.now()};
   if(part){base.hours=h;base.half=picked(ov,'half')[0]||'오전';base.shift=(picked(ov,'shift')[0]||'9').charAt(0);try{localStorage.setItem('bst-shift',base.shift)}catch(x){}}
-  const keep=e.id&&ids.includes(e.member)?e.member:ids[0];let ok=true;
-  for(const mid of ids){if(!ok)break;const id=(e.id&&mid===keep)?e.id:uid();const d={...(id===e.id?e:{}),...base,id:undefined,member:mid,name:nm(mid)};if(!part){delete d.hours;delete d.half;delete d.shift}ok=await save('events',id,d)}
+  const keep=e.id&&(T||ids.includes(e.member))?(T?'':e.member):ids[0];let ok=true;
+  for(const mid of ids){if(!ok)break;const id=(e.id&&mid===keep)?e.id:uid();const d={...(id===e.id?e:{}),...base,id:undefined,member:mid,name:mid?nm(mid):'',title};if(!T)delete d.title;if(!part){delete d.hours;delete d.half;delete d.shift}ok=await save('events',id,d)}
   if(ok)toast(isNew?(ids.length>1?`${ids.length}명 등록했어요`:'등록했어요'):'수정했어요');return ok}});
  updWhen(ov);
+ if(isNew&&TM)setTimeout(()=>{const t=$('#f-title',ov);if(t&&matchMedia('(hover:hover)').matches)t.focus()},80);
 }
 function updWhen(ov){
  if(!ov)return;const w=$('#when',ov);if(!w)return;const tp=picked(ov,'type')[0],L=tp==='연차';
- const mw=$('#memo-w',ov);if(mw)mw.hidden=!MEMO_T.includes(tp);
+ const mw=$('#memo-w',ov);if(mw)mw.hidden=!MEMO_T.includes(tp);const T=TEAM_T.includes(tp);$('#who-w',ov).hidden=T;$('#ttl-w',ov).hidden=!T;
  $('#lv',ov).hidden=!L;
  const dur=picked(ov,'dur')[0]||'종일',part=L&&dur!=='종일';$('#lv-p',ov).hidden=!part;
  w.classList.toggle('leave',L);w.classList.toggle('part',part);
@@ -724,9 +730,9 @@ function addMembers(){
   if(ok){toast(`${names.length}명을 추가했어요`);if(!S.meId)setTimeout(pickMe,400)}return ok}});
 }
 function memberSheet(m){
- sheet({title:'팀원 수정',body:`<div class="list"><div class="row"><span class="lb">이름</span><input class="fi" id="f-nm" maxlength="12" value="${esc(m.name)}"></div></div><div class="err" id="e-n"></div>`,
+ sheet({title:'팀원 수정',body:`<div class="list"><div class="row"><span class="lb">이름</span><input class="fi" id="f-nm" maxlength="12" value="${esc(m.name)}"></div></div><div class="err" id="e-n"></div><div class="fh">출근 시간</div>${segH('shift',['8시 출근','9시 출근'],String(m.shift)==='8'?'8시 출근':'9시 출근')}`,
  del:()=>remove('members',m.id),
- save:async ov=>{const name=$('#f-nm',ov).value.trim();if(!name)return errAt(ov,'e-n','이름을 입력해 주세요');const ok=await save('members',m.id,{...m,id:undefined,name});if(ok)toast('저장했어요');return ok}});
+ save:async ov=>{const name=$('#f-nm',ov).value.trim();if(!name)return errAt(ov,'e-n','이름을 입력해 주세요');const ok=await save('members',m.id,{...m,id:undefined,name,shift:(picked(ov,'shift')[0]||'9').charAt(0)});if(ok)toast('저장했어요');return ok}});
 }
 function pickMe(){
  if(!S.members.length){toast('먼저 팀원을 등록해 주세요',1);return}
@@ -766,16 +772,47 @@ function pwSheet(){
   catch(e){return errAt(ov,'e-pw2',/wrong-password|invalid-credential|invalid-login/.test((e&&e.code)||'')?'현재 비밀번호가 맞지 않아요':'바꾸지 못했어요. 다시 시도해 주세요')}}});
 }
 
+const SITE=location.origin+location.pathname;
+function inviteSheet(){
+ if(!fauth){toast('연결된 뒤에 만들 수 있어요',1);return}
+ sheet({title:'팀원 초대 링크',focus:'#f-ik',body:`<div class="list"><div class="row"><input class="fi left" id="f-ik" type="password" placeholder="팀 비밀번호" autocomplete="current-password"></div></div><div class="err" id="e-ik"></div><p class="gf">이 링크로 들어오면 비밀번호 없이 바로 열려요. 팀 단톡방에만 공유해 주세요.</p>`,
+ save:async ov=>{const k=$('#f-ik',ov).value;if(!k)return errAt(ov,'e-ik','비밀번호를 입력해 주세요');
+  try{await FBX.reauthenticateWithCredential(fauth.currentUser,FBX.EmailAuthProvider.credential(TEAM_EMAIL,k))}catch(e){return errAt(ov,'e-ik','비밀번호가 맞지 않아요')}
+  const link=`${SITE}#k=${encodeURIComponent(k)}`;
+  try{await navigator.clipboard.writeText(link);toast('초대 링크를 복사했어요')}catch(e){prompt('아래 링크를 복사해 주세요',link)}return true}});
+}
+function importData(){
+ const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+ inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(e){toast('파일을 읽지 못했어요',1);return}
+  if(!d||d.kind!=='bst-import'){toast('가져올 수 없는 파일이에요',1);return}
+  const n=k=>(d[k]||[]).length;
+  sheet({title:'데이터 가져오기',body:`<div class="list">${[['팀원 순서',n('members')+'명'],['새 폴더',n('folders')+'개'],['일정',n('events')+'건'],['회의록',n('minutes')+'건']].filter(r=>!r[1].startsWith('0')).map(([a,b])=>`<div class="row"><span class="lb">${a}</span><span class="rv" style="margin-left:auto">${b}</span></div>`).join('')}</div><p class="gf">같은 파일을 다시 가져와도 중복으로 쌓이지 않아요.</p>`,
+   save:async()=>{const r=await applyImport(d);toast(r);return true}});
+ };inp.click();
+}
+async function applyImport(d){
+ const byName=new Map(S.members.map(m=>[m.name,m])),shifts=d.shifts||{};let i=0;
+ const order=(d.members||[]).map(String);
+ for(const nmx of order){const m=byName.get(nmx),id=m?m.id:uid(),doc={...(m?clean(m):{at:Date.now()}),name:nmx,order:i++};if(shifts[nmx])doc.shift=String(shifts[nmx]);await save('members',id,doc);byName.set(nmx,{id,...doc})}
+ if(order.length)for(const m of team())if(!order.includes(m.name))await save('members',m.id,{...clean(m),order:i++});
+ for(const[nmx,sv]of Object.entries(shifts))if(!order.includes(nmx)){const m=byName.get(nmx);if(m)await save('members',m.id,{...clean(m),shift:String(sv)})}
+ const idOf=x=>{const m=byName.get(x);return m?m.id:''};
+ const nf=(d.folders||[]).filter(f=>!folders().some(x=>x.k===f.k));if(nf.length)await cfgSave({folders:[...folders(),...nf]});
+ for(const e of d.events||[]){const{id,member,...r}=e,mid=member?idOf(member):'';if(member&&!mid)continue;await save('events',id,{...r,member:mid,name:mid?member:'',by:S.meId||'',at:Date.now()})}
+ for(const m of d.minutes||[]){const{id,attendees,by,todos,...r}=m;await save('minutes',id,{...r,attendees:(attendees||[]).map(idOf).filter(Boolean),by:idOf(by)||S.meId||'',todos:(todos||[]).map((t,k)=>({id:t.id||id+'-'+k,t:t.t,who:t.who?idOf(t.who):'',due:t.due||'',done:!!t.done})),folderName:fold(r.folder).n,at:Date.now()})}
+ render();return `가져왔어요 · 일정 ${(d.events||[]).length}건, 회의록 ${(d.minutes||[]).length}건`;
+}
+
 /* ---------- actions ---------- */
 const findIn=(a,id)=>a.find(x=>x.id===id);
 const ACT={
  go:d=>{if(d.t==='notes')needAllMinutes();if(S.tab===d.t){S.notes={...S.notes,folder:null,open:null,sub:'전체'};S.more=null;scrollTo(0,0)}else{S.tab=d.t;scrollTo(0,0)}setHash(S.tab);close();render()},
  menu:d=>{if($('.menu')){closeMenu();return}const m=document.createElement('div');m.className='menu gl'+(d.side?' sm':'');m.setAttribute('role','menu');
-  m.innerHTML=[['addExp','법카 사용 등록','card'],['addEvent','근태 등록','cal'],['newMinute','회의록 작성','notes'],['addDl','기한 등록','flag']].map(([a,t,i])=>`<button role="menuitem" data-act="${a}">${t}${ic(i)}</button>`).join('');
+  m.innerHTML=[['addExp','법카 사용 등록','card'],['addEvent','일정 등록','cal'],['newMinute','회의록 작성','notes'],['addDl','기한 등록','flag']].map(([a,t,i])=>`<button role="menuitem" data-act="${a}">${t}${ic(i)}</button>`).join('');
   const sh=document.createElement('div');sh.className='mshield';sh.addEventListener('click',closeMenu);document.body.append(sh,m);$('#fab').classList.add('open')},
  close,save:async()=>{if(!SH||!SH.sv||busy)return;busy=true;try{const ok=await SH.sv(SH.ov);if(ok!==false)close()}finally{busy=false}},
  del:async(d,b)=>{if(!SH||!SH.dl)return;if(b.dataset.armed){const ok=await SH.dl();if(ok!==false){close();toast('삭제했어요')}}else{b.dataset.armed='1';b.textContent='한 번 더 누르면 삭제돼요'}},
- chip:(d,b)=>{const ov=b.closest('.sheet')||document;if(d.multi)b.classList.toggle('on');else{$$(`[data-g="${d.g}"]`,ov).forEach(x=>x.classList.remove('on'));b.classList.add('on')}if(['type','dur','shift','half'].includes(d.g))updWhen(ov);if(d.g==='pay')updSplit(ov)},
+ chip:(d,b)=>{const ov=b.closest('.sheet')||document;if(d.multi)b.classList.toggle('on');else{$$(`[data-g="${d.g}"]`,ov).forEach(x=>x.classList.remove('on'));b.classList.add('on')}if(d.g==='evm'&&d.multi&&b.classList.contains('on')){const m=mem(d.v);if(m&&m.shift){$$('[data-g="shift"]',ov).forEach(x=>x.classList.toggle('on',x.dataset.v.charAt(0)===String(m.shift)))}updWhen(ov)}if(['type','dur','shift','half'].includes(d.g))updWhen(ov);if(d.g==='pay')updSplit(ov)},
  allEv:(d,b)=>{const ov=b.closest('.sheet'),all=$$('[data-g="evm"]',ov),on=all.every(x=>x.classList.contains('on'));all.forEach(x=>x.classList.toggle('on',!on))},
  memOrder:()=>{S.memOrder=!S.memOrder;render()},
  memMove:async d=>{const l=team(),i=l.findIndex(m=>m.id===d.id),j=i+(+d.n);if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];for(let k=0;k<l.length;k++){const m=l[k];if(m.order!==k){const{id,...r}=m;await save('members',id,{...r,order:k})}}},
@@ -795,7 +832,7 @@ const ACT={
  addLink:()=>linkSheet(),editLink:d=>{const x=findIn(S.links,d.id);if(x)linkSheet(x)},
  addMembers,editMember:d=>{const m=findIn(S.members,d.id);if(m&&canW())memberSheet(m)},
  openMore:d=>{if(d.p==='trash')loadTrash();S.tab='more';S.more=d.p;setHash('more');scrollTo(0,0);render()},moreBack:()=>{S.more=null;S.memOrder=false;render()},
- budgetSheet,exportExp,backup,pwSheet,restore:d=>{restore(d.c,d.id);toast('복구했어요')},folderEdit:()=>{S.notes.edit=!S.notes.edit;render()},newFolder:()=>folderSheet(),editFolder:d=>{const f=folders().find(x=>x.k===d.k);if(f)folderSheet(f)},retry:()=>location.reload(),
+ budgetSheet,exportExp,backup,pwSheet,inviteSheet,importData,restore:d=>{restore(d.c,d.id);toast('복구했어요')},folderEdit:()=>{S.notes.edit=!S.notes.edit;render()},newFolder:()=>folderSheet(),editFolder:d=>{const f=folders().find(x=>x.k===d.k);if(f)folderSheet(f)},retry:()=>location.reload(),
  calView:d=>{S.cal.view=d.v;S.cal.sel=null;render()},
  calSel:d=>{S.cal.sel=S.cal.view==='week'&&S.cal.sel===d.d?null:d.d;if(S.cal.view==='month'&&d.d.slice(0,7)!==S.cal.anchor.slice(0,7))S.cal.anchor=d.d;render()},
  calMove:d=>{const n=+d.n;S.cal.sel=null;S.cal.anchor=S.cal.view==='week'?addD(S.cal.anchor,7*n):shiftM(S.cal.anchor.slice(0,7),n)+'-01';ensureEvents();render()},
@@ -816,7 +853,7 @@ addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.includ
 /* ---------- boot ---------- */
 let unSel=null;
 function subSel(){if(unSel){unSel();unSel=null}S.expSel=[];if(S.card.month!==CUR){unSel=watch('expenses',d=>{S.expSel=d;rr()},['month',S.card.month]);if(fdb&&live)feed('expenses:sel','expenses',FBX.query(coll('expenses'),FBX.where('month','==',S.card.month)))}}
-function vLock(){return `<div class="lock"><div class="appic">${ic('people')}</div><h1 class="t2">브랜드전략팀</h1><p class="sub l2" style="margin:6px 0 0">팀 비밀번호를 입력해 주세요</p><form id="lockf"><input id="pw" class="lockin" type="password" placeholder="비밀번호" autocomplete="current-password" aria-label="팀 비밀번호"><div class="err" id="e-pw"></div><button class="pbtn" type="submit">들어가기</button></form></div>`}
+function vLock(){return `<div class="lock"><img class="appimg" src="icon-192.png?v=2" alt=""><h1 class="t2">브랜드전략팀</h1><p class="sub l2" style="margin:6px 0 0">팀 비밀번호를 입력해 주세요</p><form id="lockf"><input id="pw" class="lockin" type="password" placeholder="비밀번호" autocomplete="current-password" aria-label="팀 비밀번호"><div class="err" id="e-pw"></div><button class="pbtn" type="submit">들어가기</button></form></div>`}
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='lockf')return;e.preventDefault();
  const v=$('#pw').value,btn=e.target.querySelector('button');if(!v){$('#e-pw').textContent='비밀번호를 입력해 주세요';return}
@@ -833,11 +870,13 @@ function startFirebase(){
  }catch(e){console.error(e);S.mode='off';render();return}
  FBX.onAuthStateChanged(fauth,u=>{
   if(u&&u.email===TEAM_EMAIL){if(!live){live=true;S.mode='loading';render();clearTimeout(loadT);loadT=setTimeout(()=>{if(S.mode==='loading'){S.mode='slow';render()}},12000);subscribeAll()}}
-  else{if(live)unsubAll();S.mode='lock';render()}
+  else{if(live)unsubAll();if(MK){const k=MK;MK=null;S.mode='loading';render();FBX.signInWithEmailAndPassword(fauth,TEAM_EMAIL,k).catch(()=>{S.mode='lock';render()});return}S.mode='lock';render()}
  });
 }
+let MK=null;
 function boot(){
  $$('i[data-ic]').forEach(i=>{i.outerHTML=ic(i.dataset.ic)});
+ {const m=location.hash.match(/(?:^#|&)k=([^&]+)/);if(m){try{MK=decodeURIComponent(m[1])}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}}}
  const h=location.hash.slice(1);if(TABS.includes(h))S.tab=h;
  try{S.meId=localStorage.getItem('bst-me')}catch(e){}
  hold++;
