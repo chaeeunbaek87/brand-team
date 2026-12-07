@@ -737,7 +737,7 @@ async function minEditSave(){
  busy=true;try{
  const todos=$$('.te',ov).map(r=>({id:r.dataset.id,t:$('input.left',r).value.trim(),who:picked(r,'who-'+r.dataset.id)[0]||'',due:$('input[type=date]',r).value,done:!!r.dataset.done})).filter(t=>t.t);
  const id=E.id||uid(),fk=picked(ov,'folder')[0]||'';
- const ok=await save('minutes',id,{...m,id:undefined,title,date:$('#f-d',ov).value||TODAY,folder:fk,folderName:fold(fk).n,sub:undefined,part:undefined,attendees:picked(ov,'att'),body:$('#f-b',ov).value.trim(),todos,by:picked(ov,'by')[0]||m.by||S.meId||'',at:Date.now()});
+ const ok=await save('minutes',id,{...m,id:undefined,title,date:$('#f-d',ov).value||TODAY,folder:fk,folderName:fold(fk).n,sub:undefined,part:undefined,attendees:picked(ov,'att'),body:$('#f-b',ov).value.trim(),todos,by:picked(ov,'by')[0]||m.by||S.meId||'',at:isNew?Date.now():(m.at||Date.now()),editedAt:Date.now()});
  if(ok){toast(isNew?'회의록을 등록했어요':'저장했어요');S.notes.editing=null;FORCE_R=true;S.notes.open=id;scrollTo(0,0);render()}}finally{busy=false}
 }
 const cfgSave=p=>save('config','app',{budget:+(S.cfg.budget||3000000),byMonth:{...(S.cfg.byMonth||{})},folders:folders(),...p});
