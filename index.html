@@ -972,6 +972,7 @@ document.addEventListener('input',e=>{
  if(e.target.classList.contains('amt')){const t=amtTxt(e.target.value),x=e.target.nextElementSibling;e.target.value=t;try{e.target.setSelectionRange(t.length,t.length)}catch(_){}if(x){x.innerHTML=amtV(t,esc(e.target.dataset.ph||''));x.classList.toggle('sm',t.length>9)}updSplit(e.target.closest('.sheet'))}
 });
 document.addEventListener('change',e=>{if(e.target.id==='f-all')updWhen(e.target.closest('.sheet'))});
+document.addEventListener('change',e=>{if(e.target.id!=='f-st'||!e.target.value)return;const ov=e.target.closest('.sheet');if(!ov||picked(ov,'type')[0]!=='회의')return;const et=$('#f-et',ov),sd=$('#f-s',ov),ed=$('#f-e',ov);if(!et)return;const[h,m]=e.target.value.split(':').map(Number);let t=h*60+m+60,d=sd&&sd.value,nx=false;if(t>=1440){t-=1440;nx=true;if(d)d=addD(d,1)}et.value=String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0');if(ed&&d&&(nx||!ed.value||ed.value<d))ed.value=d});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('.menu'))closeMenu();else close()}});
 addEventListener('scroll',onScroll,{passive:true});
 let lastWide=WIDE();addEventListener('resize',()=>{const w=WIDE();if(w!==lastWide){lastWide=w;if(S.tab==='schedule')render()}});
