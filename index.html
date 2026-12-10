@@ -651,7 +651,7 @@ function eventSheet(e,docs){
  e=e||{members:S.meId?[S.meId]:[],type:'연차',start:S.cal.sel||TODAY,end:S.cal.sel||TODAY,memo:''};
  docs=docs||(e.id?[e]:[]);
  let type=e.type;if(type==='오전반차'||type==='오후반차')type='연차';
- const sel=people(e),G=GEUN.includes(type),all=!e.startTime,st=e.startTime||'09:00',et=e.endTime||(e.startTime?(x=>`${pad2(Math.min(23,Math.floor(x/60)))}:${pad2(x%60)}`)(toMin(e.startTime)+60):'18:00');
+ const sel=people(e),G=GEUN.includes(type),all=!e.startTime&&(!isNew||G),st=e.startTime||'09:00',et=e.endTime||(e.startTime?(x=>`${pad2(Math.min(23,Math.floor(x/60)))}:${pad2(x%60)}`)(toMin(e.startTime)+60):'18:00');
  const ttl=isGeun(e)?'':(e.title||e.memo||''),SER=docs.length===1?seriesOf(docs[0]):[],gap=SER.length>1?diff(SER[1].start,SER[0].start):0;
  const repDef=SER.length>1?(gap===14?'2주마다':gap>=28?'매월':'매주'):'안 함',untilDef=SER.length>1?SER[SER.length-1].start:addD(e.start,90);
  const ov=sheet({title:isNew?'일정 등록':'일정 수정',body:`<div class="fh">근태</div>${chipsH('type',TC_G,type)}<div class="fh">일정</div>${chipsH('type',TC_S,type)}
@@ -679,6 +679,7 @@ function eventSheet(e,docs){
   let n=0;
   if((all2||SER.length<=1)&&rp!=='안 함'){const len=diff(en,s);for(let k=1;k<=120;k++){const ns=rp==='매월'?ymd(new Date(parse(s).getFullYear(),parse(s).getMonth()+k,parse(s).getDate())):addD(s,(rp==='2주마다'?14:7)*k);if(ns>until)break;if(rp==='매월'&&parse(ns).getDate()!==parse(s).getDate())continue;await save('events',uid(),{...d,start:ns,end:addD(ns,len)});n++}}
   toast(n?`${n+1}개 반복 일정을 ${isNew?'등록':'저장'}했어요`:isNew?'등록했어요':'수정했어요');return true}});
+ if(isNew)ov.dataset.nw='1';
  updWhen(ov);
 }
 const REPS=['안 함','매주','2주마다','매월'];
@@ -933,7 +934,7 @@ const ACT={
   const sh=document.createElement('div');sh.className='mshield';sh.addEventListener('click',closeMenu);document.body.append(sh,m);$('#fab').classList.add('open')},
  close,save:async()=>{if(!SH||!SH.sv||busy)return;busy=true;try{const ok=await SH.sv(SH.ov);if(ok!==false)close()}finally{busy=false}},
  del:async(d,b)=>{if(!SH||!SH.dl)return;if(b.dataset.armed){const ok=await SH.dl(SH.ov);if(ok!==false){close();toast('삭제했어요')}}else{b.dataset.armed='1';b.textContent='한 번 더 누르면 삭제돼요'}},
- chip:(d,b)=>{const ov=b.closest('.sheet,#medit')||document;if(d.multi)b.classList.toggle('on');else if(d.opt&&b.classList.contains('on'))b.classList.remove('on');else{$$(`[data-g="${d.g}"]`,ov).forEach(x=>x.classList.remove('on'));b.classList.add('on')}if(d.g.startsWith('who-')){const r=b.closest('.te'),on=b.classList.contains('on'),wb=$('.who-b',r);wb.textContent=on?b.textContent:'담당';wb.classList.toggle('on',on);$('.who-p',r).hidden=true}if(d.g==='evm'&&d.multi&&b.classList.contains('on')){const m=mem(d.v);if(m&&m.shift){$$('[data-g="shift"]',ov).forEach(x=>x.classList.toggle('on',x.dataset.v.charAt(0)===String(m.shift)))}updWhen(ov)}if(['type','rep','scope'].includes(d.g))updWhen(ov);if(d.g==='pay')updSplit(ov)},
+ chip:(d,b)=>{const ov=b.closest('.sheet,#medit')||document;if(d.multi)b.classList.toggle('on');else if(d.opt&&b.classList.contains('on'))b.classList.remove('on');else{$$(`[data-g="${d.g}"]`,ov).forEach(x=>x.classList.remove('on'));b.classList.add('on')}if(d.g.startsWith('who-')){const r=b.closest('.te'),on=b.classList.contains('on'),wb=$('.who-b',r);wb.textContent=on?b.textContent:'담당';wb.classList.toggle('on',on);$('.who-p',r).hidden=true}if(d.g==='evm'&&d.multi&&b.classList.contains('on')){const m=mem(d.v);if(m&&m.shift){$$('[data-g="shift"]',ov).forEach(x=>x.classList.toggle('on',x.dataset.v.charAt(0)===String(m.shift)))}updWhen(ov)}if(d.g==='type'&&b.closest('[data-nw]')){const fa=$('#f-all',ov);if(fa)fa.checked=GEUN.includes(d.v)}if(['type','rep','scope'].includes(d.g))updWhen(ov);if(d.g==='pay')updSplit(ov)},
  allEv:(d,b)=>{const ov=b.closest('.sheet,#medit'),all=$$('[data-g="evm"]',ov),on=all.every(x=>x.classList.contains('on'));all.forEach(x=>x.classList.toggle('on',!on))},
  memOrder:()=>{S.memOrder=!S.memOrder;render()},
  memMove:async d=>{const l=team(),i=l.findIndex(m=>m.id===d.id),j=i+(+d.n);if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];for(let k=0;k<l.length;k++){const m=l[k];if(m.order!==k){const{id,...r}=m;await save('members',id,{...r,order:k})}}},
